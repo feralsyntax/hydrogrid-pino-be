@@ -28,6 +28,14 @@ INSTALLED_APPS = [
     "corsheaders",
     "rest_framework",
     "drf_spectacular",
+    "apps.core.apps.CoreConfig",
+    "apps.cascade.apps.CascadeConfig",
+    "apps.ingestion.apps.IngestionConfig",
+    "apps.hydrology.apps.HydrologyConfig",
+    "apps.ml.apps.MlConfig",
+    "apps.dispatch.apps.DispatchConfig",
+    "apps.risk.apps.RiskConfig",
+    "apps.scenarios.apps.ScenariosConfig",
 ]
 
 MIDDLEWARE = [
