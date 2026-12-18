@@ -1,2 +1,2 @@
 # hydrogrid-pino-be
-Django + PyTorch backend for physics-informed AI engine for HydroGrid-PINO — inflow forecasting, five-dam digital twin and cascade dispatch optimisation for Kenya's Seven Forks Cascade.
+Django REST API for HydroGrid-PINO: physics-informed neural operator (FNO) inflow forecasting, five-dam digital twin and hydropower dispatch optimisation for Kenya's Seven Forks cascade.
