@@ -1,2 +1,262 @@
-# hydrogrid-pino-be
-Django REST API for HydroGrid-PINO: physics-informed neural operator (FNO) inflow forecasting, five-dam digital twin and hydropower dispatch optimisation for Kenya's Seven Forks cascade.
+# HydroGrid PINO Backend
+
+Backend API for **HydroGrid PINO**, a physics-informed neural operator (PINO) platform for hydrological forecasting, cascade hydropower modelling, and dispatch optimisation in Kenya's Seven Forks cascade.
+
+The project aims to combine physics-informed machine learning with hydrological data and operational modelling to support better water-resource and hydropower management decisions.
+
+> **Development status:** The backend is currently in its foundational setup phase. The Django project, application structure, environment configuration, API documentation, and health-check endpoint are established. Domain-specific forecasting, simulation, and optimisation capabilities are planned for subsequent development.
+
+## Technology Stack
+
+| Component                 | Technology                |
+| ------------------------- | ------------------------- |
+| Language                  | Python 3.14               |
+| Backend framework         | Django 6.1.4              |
+| API framework             | Django REST Framework     |
+| Database                  | PostgreSQL                |
+| Database driver           | Psycopg                   |
+| API documentation         | drf-spectacular / OpenAPI |
+| Environment configuration | python-decouple           |
+| WSGI server               | Gunicorn                  |
+| Linting                   | Ruff                      |
+| Formatting                | Black                     |
+| Git hooks                 | pre-commit                |
+
+## Project Structure
+
+```text
+hydrogrid-pino-be/
+├── apps/
+│   ├── core/
+│   ├── cascade/
+│   ├── ingestion/
+│   ├── hydrology/
+│   ├── ml/
+│   ├── dispatch/
+│   ├── risk/
+│   └── scenarios/
+├── config/
+│   ├── api/
+│   └── settings/
+│       ├── base.py
+│       ├── dev.py
+│       └── prod.py
+├── tests/
+│   ├── integration/
+│   └── e2e/
+├── .env.example
+├── .gitignore
+├── .pre-commit-config.yaml
+├── manage.py
+├── pyproject.toml
+├── requirements.txt
+├── requirements-dev.txt
+└── README.md
+```
+
+### Application responsibilities
+
+- **core** — Shared application functionality and common utilities.
+- **cascade** — Dam and cascade configuration and relationships.
+- **ingestion** — Hydrological and operational data ingestion.
+- **hydrology** — Hydrological data processing and modelling.
+- **ml** — PINO and machine-learning functionality.
+- **dispatch** — Hydropower generation and dispatch optimisation.
+- **risk** — Risk assessment and operational constraints.
+- **scenarios** — Scenario configuration and simulation management.
+
+Each Django application maintains its own `tests/` package for application-specific tests. The repository-level `tests/` directory is reserved for cross-application integration and end-to-end tests.
+
+## Getting Started
+
+### Prerequisites
+
+Install the following before setting up the project:
+
+- Python 3.14
+- PostgreSQL
+- Git
+
+### 1. Clone the repository
+
+```bash
+git clone <BACKEND_REPOSITORY_URL>
+cd hydrogrid-pino-be
+```
+
+### 2. Create and activate a virtual environment
+
+```bash
+python3.14 -m venv venv
+source venv/bin/activate
+```
+
+### 3. Install dependencies
+
+For development, install the development requirements:
+
+```bash
+pip install -r requirements-dev.txt
+```
+
+This also installs the production dependencies defined in `requirements.txt`.
+
+### 4. Configure environment variables
+
+Create your local environment file:
+
+```bash
+cp .env.example .env
+```
+
+Update `.env` with your local configuration.
+
+At minimum, configure:
+
+- `SECRET_KEY` — A unique Django secret key.
+- `DEBUG` — Enable debugging locally.
+- `DJANGO_SETTINGS_MODULE` — Use `config.settings.local` for development.
+- `ALLOWED_HOSTS` — Hosts permitted to access the application.
+- `DATABASE_URL` — PostgreSQL connection URL.
+
+Generate a Django secret key with:
+
+```bash
+python -c "from django.core.management.utils import get_random_secret_key; print(get_random_secret_key())"
+```
+
+Copy the generated value into `.env`.
+
+Ensure the PostgreSQL database and its user exist and have the necessary privileges before starting the application.
+
+### 5. Apply database migrations
+
+```bash
+python manage.py migrate
+```
+
+### 6. Start the development server
+
+```bash
+python manage.py runserver
+```
+
+The API will be available at:
+
+```text
+http://127.0.0.1:8000/
+```
+
+## API Documentation
+
+The project uses OpenAPI through `drf-spectacular`.
+
+| Resource       | Endpoint          |
+| -------------- | ----------------- |
+| Health check   | `/api/v1/health/` |
+| OpenAPI schema | `/api/schema/`    |
+| Swagger UI     | `/api/docs/`      |
+| Django admin   | `/admin/`         |
+
+### Health check
+
+Send a GET request to:
+
+```http
+GET /api/v1/health/
+```
+
+Example response:
+
+```json
+{
+  "status": "ok",
+  "service": "HydroGrid PINO API",
+  "version": "0.1.0"
+}
+```
+
+This endpoint provides a basic indication that the API is running. It does not currently perform database or external-service health checks.
+
+## Development
+
+### Run tests
+
+```bash
+python manage.py test
+```
+
+### Run Django system checks
+
+```bash
+python manage.py check
+```
+
+### Validate the OpenAPI schema
+
+```bash
+python manage.py spectacular --validate
+```
+
+### Check code quality
+
+Check linting with Ruff:
+
+```bash
+ruff check .
+```
+
+Apply Ruff linting:
+
+```bash
+ruff check . --fix
+```
+
+Check formatting with Black:
+
+```bash
+black --check .
+```
+
+Apply Black formatting:
+
+```bash
+black .
+```
+
+Install the Git hooks locally:
+
+```bash
+pre-commit install
+```
+
+Run all configured pre-commit hooks:
+
+```bash
+pre-commit run --all-files
+```
+
+The configured pre-commit hooks run Ruff and Black checks before commits.
+
+## Environment and Security
+
+- `.env` contains local environment variables and must never be committed.
+- `.env.example` documents the required environment variables without exposing credentials.
+- Development and production use separate Django settings modules.
+  - Development settings module: `config/settings/dev.py`
+  - Production settings module: `config/settings/prod.py`
+  - Both development and production settings module inherit from: `config/settings/base.py`
+- Production deployments must use a secure secret key, disable debug mode, configure allowed hosts, and enable appropriate HTTPS security settings.
+- The API currently uses permissive DRF permissions and has no authentication implementation.
+
+## Project Direction
+
+HydroGrid PINO is intended to evolve into a decision-support platform combining:
+
+1. Physics-informed neural operator forecasting for hydrological inflows.
+2. Hydrological modelling and data integration across the Seven Forks cascade.
+3. Dam and cascade digital-twin representations.
+4. Hydropower generation and dispatch optimisation.
+5. Scenario analysis and operational risk assessment.
+
+These capabilities will be introduced incrementally as the backend develops.
