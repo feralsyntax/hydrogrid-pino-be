@@ -259,4 +259,4 @@ HydroGrid PINO is intended to evolve into a decision-support platform combining:
 4. Hydropower generation and dispatch optimisation.
 5. Scenario analysis and operational risk assessment.
 
-These capabilities will be introduced incrementally as the backend develops.
+These capabilities will be introduced incrementally as the backend project develops.
