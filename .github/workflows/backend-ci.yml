@@ -61,6 +61,7 @@ jobs:
       DJANGO_SETTINGS_MODULE: config.settings.dev
       DEBUG: "True"
       ALLOWED_HOSTS: localhost,127.0.0.1
+      DATABASE_URL: postgresql://postgres:${{ github.run_id }}-${{ github.run_attempt }}@localhost:5432/hydrogrid_pino_ci
 
     steps:
       - name: Checkout repository
