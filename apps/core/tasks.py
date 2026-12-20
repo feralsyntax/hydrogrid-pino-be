@@ -24,6 +24,21 @@ class TrackedTask(Task):
             },
         )
 
+    def _mark_failure(self, task_id, exc):
+        TaskRun.objects.filter(id=task_id).update(
+            status=TaskRun.Status.FAILURE,
+            error=str(exc),
+            finished_at=timezone.now(),
+            updated_at=timezone.now(),
+        )
+
+    def __call__(self, *args, **kwargs):
+        try:
+            return super().__call__(*args, **kwargs)
+        except Exception as exc:
+            self._mark_failure(self.request.id, exc)
+            raise
+
     def on_success(self, retval, task_id, args, kwargs):
         TaskRun.objects.filter(id=task_id).update(
             status=TaskRun.Status.SUCCESS,
@@ -33,12 +48,7 @@ class TrackedTask(Task):
         )
 
     def on_failure(self, exc, task_id, args, kwargs, einfo):
-        TaskRun.objects.filter(id=task_id).update(
-            status=TaskRun.Status.FAILURE,
-            error=str(exc),
-            finished_at=timezone.now(),
-            updated_at=timezone.now(),
-        )
+        self._mark_failure(task_id, exc)
 
 
 @shared_task(
