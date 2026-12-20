@@ -76,10 +76,10 @@ Each Django application maintains its own `tests/` package for application-speci
 Install the following before setting up the project:
 
 - Python 3.14
-- PostgreSQL
+- PostgreSQL 18 with PostGIS 3.6 or compatible versions
+- Redis 7 or compatible version
+- GDAL, GEOS and PROJ development libraries
 - Git
-- Docker Engine
-- Docker Compose v2
 
 ### 1. Clone the repository
 
@@ -154,16 +154,15 @@ http://127.0.0.1:8000/
 ## GeoDjango and GDAL dependencies
 
 GeoDjango requires native spatial libraries, including GDAL, GEOS and PROJ.
-
-Docker handles these dependencies through the Django Dockerfile.
-
-For native development outside Docker:
+PostgreSQL must also have the PostGIS extension installed and enabled.
 
 ### Ubuntu / Debian
 
+Install the required system dependencies:
+
 ```bash
-sudo apt-get update
-sudo apt-get install -y \
+sudo apt update
+sudo apt install -y \
     binutils \
     gdal-bin \
     libgdal-dev \
@@ -179,10 +178,27 @@ brew install gdal geos proj
 
 ### Windows
 
-WSL2 with Ubuntu is recommended for native GeoDjango development. Alternatively, use Docker Desktop.
+WSL2 with Ubuntu is recommended for native GeoDjango development.
 
-The PostGIS database extension must also be available in the PostgreSQL
-instance being used.
+Ensure that the PostgreSQL instance has PostGIS installed and enabled.
+
+## Redis
+
+Redis is used as the project's local Redis service dependency.
+
+On Ubuntu / Debian:
+
+```bash
+sudo apt install redis-server
+sudo systemctl enable --now redis-server
+```
+
+Verify Redis is running
+```bash
+redis-cli ping
+```
+
+The local Redis connection URL is configured through REDIS_URL. Application-level Redis integration is configured separately.
 
 ## API Documentation
 
