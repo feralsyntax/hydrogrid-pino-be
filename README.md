@@ -8,19 +8,21 @@ The project aims to combine physics-informed machine learning with hydrological 
 
 ## Technology Stack
 
-| Component                 | Technology                |
-| ------------------------- | ------------------------- |
-| Language                  | Python 3.14               |
-| Backend framework         | Django 6.1.4              |
-| API framework             | Django REST Framework     |
-| Database                  | PostgreSQL                |
-| Database driver           | Psycopg                   |
-| API documentation         | drf-spectacular / OpenAPI |
-| Environment configuration | python-decouple           |
-| WSGI server               | Gunicorn                  |
-| Linting                   | Ruff                      |
-| Formatting                | Black                     |
-| Git hooks                 | pre-commit                |
+| Component                 | Technology                 |
+| ------------------------- | -------------------------  |
+| Language                  | Python 3.14                |
+| Backend framework         | Django 6.1.4               |
+| API framework             | Django REST Framework      |
+| Database                  | PostgreSQL 17 + PostGIS 3.5|
+| Database driver           | Psycopg                    |
+| Cache/Message Broker      | Redis 7                    |
+| Spatial framework         | GeoDjango                  |
+| API documentation         | drf-spectacular / OpenAPI  |
+| Environment configuration | python-decouple            |
+| WSGI server               | Gunicorn                   |
+| Linting                   | Ruff                       |
+| Formatting                | Black                      |
+| Git hooks                 | pre-commit                 |
 
 ## Project Structure
 
@@ -76,6 +78,8 @@ Install the following before setting up the project:
 - Python 3.14
 - PostgreSQL
 - Git
+- Docker Engine
+- Docker Compose v2
 
 ### 1. Clone the repository
 
