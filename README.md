@@ -8,21 +8,21 @@ The project aims to combine physics-informed machine learning with hydrological 
 
 ## Technology Stack
 
-| Component                 | Technology                 |
-| ------------------------- | -------------------------  |
-| Language                  | Python 3.14                |
-| Backend framework         | Django 6.1.4               |
-| API framework             | Django REST Framework      |
-| Database                  | PostgreSQL 17 + PostGIS 3.5|
-| Database driver           | Psycopg                    |
-| Cache/Message Broker      | Redis 7                    |
-| Spatial framework         | GeoDjango                  |
-| API documentation         | drf-spectacular / OpenAPI  |
-| Environment configuration | python-decouple            |
-| WSGI server               | Gunicorn                   |
-| Linting                   | Ruff                       |
-| Formatting                | Black                      |
-| Git hooks                 | pre-commit                 |
+| Component                 | Technology                  |
+| ------------------------- | --------------------------- |
+| Language                  | Python 3.14                 |
+| Backend framework         | Django 6.1.4                |
+| API framework             | Django REST Framework       |
+| Database                  | PostgreSQL 17 + PostGIS 3.5 |
+| Database driver           | Psycopg                     |
+| Cache/Message Broker      | Redis 7                     |
+| Spatial framework         | GeoDjango                   |
+| API documentation         | drf-spectacular / OpenAPI   |
+| Environment configuration | python-decouple             |
+| WSGI server               | Gunicorn                    |
+| Linting                   | Ruff                        |
+| Formatting                | Black                       |
+| Git hooks                 | pre-commit                  |
 
 ## Project Structure
 
@@ -119,7 +119,7 @@ At minimum, configure:
 
 - `SECRET_KEY` — A unique Django secret key.
 - `DEBUG` — Enable debugging locally.
-- `DJANGO_SETTINGS_MODULE` — Use `config.settings.local` for development.
+- `DJANGO_SETTINGS_MODULE` — Use `config.settings.dev` for development.
 - `ALLOWED_HOSTS` — Hosts permitted to access the application.
 - `DATABASE_URL` — PostgreSQL connection URL.
 
@@ -150,6 +150,39 @@ The API will be available at:
 ```text
 http://127.0.0.1:8000/
 ```
+
+## GeoDjango and GDAL dependencies
+
+GeoDjango requires native spatial libraries, including GDAL, GEOS and PROJ.
+
+Docker handles these dependencies through the Django Dockerfile.
+
+For native development outside Docker:
+
+### Ubuntu / Debian
+
+```bash
+sudo apt-get update
+sudo apt-get install -y \
+    binutils \
+    gdal-bin \
+    libgdal-dev \
+    libgeos-dev \
+    libproj-dev
+```
+
+### macOS
+
+```
+brew install gdal geos proj
+```
+
+### Windows
+
+WSL2 with Ubuntu is recommended for native GeoDjango development. Alternatively, use Docker Desktop.
+
+The PostGIS database extension must also be available in the PostgreSQL
+instance being used.
 
 ## API Documentation
 
