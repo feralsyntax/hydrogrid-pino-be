@@ -2,8 +2,9 @@
 line-length = 88
 target-version = "py314"
 src = ["apps", "config"]
+force-exclude = true
 extend-exclude = [
-    "migrations",
+    "**/migrations/**",
     ".venv",
     "venv",
 ]
@@ -32,5 +33,10 @@ exclude = '''
   | \.venv
   | venv
   | migrations
+)/
+'''
+force-exclude = '''
+/(
+    .*\/migrations\/
 )/
 '''
