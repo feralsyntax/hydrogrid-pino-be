@@ -29,6 +29,7 @@ class TrackedTask(Task):
             status=TaskRun.Status.SUCCESS,
             finished_at=timezone.now(),
             error="",
+            updated_at=timezone.now(),
         )
 
     def on_failure(self, exc, task_id, args, kwargs, einfo):
@@ -36,6 +37,7 @@ class TrackedTask(Task):
             status=TaskRun.Status.FAILURE,
             error=str(exc),
             finished_at=timezone.now(),
+            updated_at=timezone.now(),
         )
 
 
