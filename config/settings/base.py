@@ -25,6 +25,7 @@ INSTALLED_APPS = [
     "django.contrib.sessions",
     "django.contrib.messages",
     "django.contrib.staticfiles",
+    "django.contrib.gis",
     "corsheaders",
     "rest_framework",
     "drf_spectacular",
@@ -90,7 +91,10 @@ WSGI_APPLICATION = "config.wsgi.application"
 DATABASE_URL = config("DATABASE_URL", default="")
 
 DATABASES = {
-    "default": dj_database_url.parse(DATABASE_URL),
+    "default": dj_database_url.parse(
+        DATABASE_URL,
+        engine="django.contrib.gis.db.backends.postgis",
+    ),
 }
 
 # Password validation
