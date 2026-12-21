@@ -48,3 +48,15 @@ class ObservationImportSerializer(serializers.Serializer):
         if not value.name.lower().endswith(".csv"):
             raise serializers.ValidationError("Upload a CSV file.")
         return value
+
+
+class ObservationImportErrorSerializer(serializers.Serializer):
+    row = serializers.IntegerField()
+    error = serializers.CharField()
+
+
+class ObservationImportResultSerializer(serializers.Serializer):
+    created = serializers.IntegerField()
+    updated = serializers.IntegerField()
+    rejected = serializers.IntegerField()
+    errors = ObservationImportErrorSerializer(many=True)
