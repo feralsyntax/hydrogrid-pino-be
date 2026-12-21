@@ -255,6 +255,14 @@ class RiverReach(models.Model):
         null=True,
         blank=True,
     )
+    reach_type = models.CharField(
+        max_length=20,
+        choices=[
+            ("river", "River"),
+            ("tunnel", "Tunnel"),
+        ],
+        default="river",
+    )
 
     class Meta:
         constraints = [
