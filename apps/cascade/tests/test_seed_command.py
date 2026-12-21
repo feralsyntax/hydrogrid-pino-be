@@ -56,8 +56,8 @@ class SeedCascadeCommandTests(TestCase):
         self.assertEqual(RiverReach.objects.count(), 4)
 
         tunnel = RiverReach.objects.get(
-            upstream__name="Kamburu",
-            downstream__name="Gitaru",
+            upstream_station__name="Kamburu",
+            downstream_station__name="Gitaru",
         )
         self.assertEqual(tunnel.reach_type, "tunnel")
         self.assertEqual(tunnel.length_km, Decimal("2.9"))
