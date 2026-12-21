@@ -11,6 +11,21 @@ from decouple import Csv, config
 BASE_DIR = Path(__file__).resolve().parent.parent
 
 
+PROJECT_ROOT = BASE_DIR.parent
+
+RAINFALL_DATA_DIR = Path(
+    config(
+        "RAINFALL_DATA_DIR",
+        default=str(PROJECT_ROOT / "data" / "rainfall"),
+    )
+)
+
+NASA_EARTHDATA_TOKEN = config(
+    "NASA_EARTHDATA_TOKEN",
+    default="",
+)
+
+
 SECRET_KEY = config("SECRET_KEY")
 DEBUG = config("DEBUG", default=False, cast=bool)
 ALLOWED_HOSTS = config("ALLOWED_HOSTS", default="", cast=Csv())
