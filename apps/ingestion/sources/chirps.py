@@ -17,7 +17,7 @@ class CHIRPSSource(RainfallSource):
 
     source_name = "chirps"
 
-    BASE_URL = "https://data.chc.ucsb.edu/products/CHIRPS-2.0/global_daily/tifs/p05"
+    BASE_URL = "https://data.chc.ucsb.edu/products/CHIRPS/v2.0/global_daily/tifs/p05/"
 
     def __init__(
         self,
