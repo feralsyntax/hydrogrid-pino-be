@@ -2,11 +2,11 @@ from datetime import datetime, time, timedelta
 
 from django.utils import timezone
 from django.utils.dateparse import parse_date
+from drf_spectacular.utils import extend_schema
 from rest_framework import generics, status
 from rest_framework.exceptions import ValidationError
 from rest_framework.parsers import FormParser, MultiPartParser
 from rest_framework.response import Response
-from rest_framework.views import APIView
 
 from apps.observations.models import (
     GenerationObservation,
@@ -14,6 +14,7 @@ from apps.observations.models import (
 )
 from apps.observations.serializers import (
     GenerationObservationSerializer,
+    ObservationImportResultSerializer,
     ObservationImportSerializer,
     ReservoirObservationSerializer,
 )
@@ -106,11 +107,20 @@ class GenerationObservationListView(
         return GenerationObservation.objects.select_related("station").all()
 
 
-class ObservationImportView(APIView):
+class ObservationImportView(generics.GenericAPIView):
+    serializer_class = ObservationImportSerializer
     parser_classes = [MultiPartParser, FormParser]
 
+    @extend_schema(
+        request=ObservationImportSerializer,
+        responses={200: ObservationImportResultSerializer},
+        description=(
+            "Import reservoir and generation observations from a CSV file. "
+            "Invalid rows are rejected individually."
+        ),
+    )
     def post(self, request):
-        serializer = ObservationImportSerializer(data=request.data)
+        serializer = self.get_serializer(data=request.data)
         serializer.is_valid(raise_exception=True)
 
         result = import_observations(serializer.validated_data["file"])
