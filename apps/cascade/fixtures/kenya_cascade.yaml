@@ -1,0 +1,77 @@
+stations:
+  - name: Masinga
+    cascade_order: 1
+    installed_capacity_mw:
+      value: 40
+      source: "HydroGrid-PINO project documentation"
+      verified: true
+    reservoir:
+      min_operating_level_m:
+        value: 1035.5
+        source: "HydroGrid-PINO project documentation"
+        verified: true
+
+  - name: Kamburu
+    cascade_order: 2
+    installed_capacity_mw:
+      value: 91
+      source: "HydroGrid-PINO project documentation"
+      verified: true
+    reservoir: {}
+
+  - name: Gitaru
+    cascade_order: 3
+    installed_capacity_mw:
+      value: 225
+      source: "HydroGrid-PINO project documentation"
+      verified: true
+    reservoir: {}
+
+  - name: Kindaruma
+    cascade_order: 4
+    installed_capacity_mw:
+      value: 72
+      source: "HydroGrid-PINO project documentation"
+      verified: true
+    reservoir: {}
+
+  - name: Kiambere
+    cascade_order: 5
+    installed_capacity_mw:
+      value: 168
+      source: "HydroGrid-PINO project documentation"
+      verified: true
+    reservoir: {}
+
+reaches:
+  - upstream: Masinga
+    downstream: Kamburu
+    reach_type:
+      value: river
+      source: "MVP cascade topology assumption"
+      verified: false
+
+  - upstream: Kamburu
+    downstream: Gitaru
+    reach_type:
+      value: tunnel
+      source: "HydroGrid-PINO project documentation"
+      verified: true
+    length_km:
+      value: 2.9
+      source: "HydroGrid-PINO project documentation"
+      verified: true
+
+  - upstream: Gitaru
+    downstream: Kindaruma
+    reach_type:
+      value: river
+      source: "MVP cascade topology assumption"
+      verified: false
+
+  - upstream: Kindaruma
+    downstream: Kiambere
+    reach_type:
+      value: river
+      source: "MVP cascade topology assumption"
+      verified: false

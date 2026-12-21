@@ -12,7 +12,11 @@ class Station(models.Model):
         max_digits=10,
         decimal_places=3,
     )
-    location = models.PointField(srid=4326)
+    location = models.PointField(
+        srid=4326,
+        null=True,
+        blank=True,
+    )
 
     class Meta:
         ordering = ["cascade_order"]
@@ -40,22 +44,32 @@ class Reservoir(models.Model):
     min_operating_level_m = models.DecimalField(
         max_digits=10,
         decimal_places=3,
+        null=True,
+        blank=True,
     )
     max_operating_level_m = models.DecimalField(
         max_digits=10,
         decimal_places=3,
+        null=True,
+        blank=True,
     )
     full_supply_level_m = models.DecimalField(
         max_digits=10,
         decimal_places=3,
+        null=True,
+        blank=True,
     )
     dead_storage_m3 = models.DecimalField(
         max_digits=18,
         decimal_places=3,
+        null=True,
+        blank=True,
     )
     live_storage_capacity_m3 = models.DecimalField(
         max_digits=18,
         decimal_places=3,
+        null=True,
+        blank=True,
     )
 
     class Meta:
@@ -209,23 +223,45 @@ class RiverReach(models.Model):
     length_km = models.DecimalField(
         max_digits=10,
         decimal_places=3,
+        null=True,
+        blank=True,
     )
     travel_time_hours = models.DecimalField(
         max_digits=10,
         decimal_places=3,
+        null=True,
+        blank=True,
     )
-    geometry = models.LineStringField(srid=4326)
+    geometry = models.LineStringField(
+        srid=4326,
+        null=True,
+        blank=True,
+    )
     manning_roughness = models.DecimalField(
         max_digits=8,
         decimal_places=5,
+        null=True,
+        blank=True,
     )
     slope = models.DecimalField(
         max_digits=10,
         decimal_places=7,
+        null=True,
+        blank=True,
     )
     mean_channel_width_m = models.DecimalField(
         max_digits=10,
         decimal_places=3,
+        null=True,
+        blank=True,
+    )
+    reach_type = models.CharField(
+        max_length=20,
+        choices=[
+            ("river", "River"),
+            ("tunnel", "Tunnel"),
+        ],
+        default="river",
     )
 
     class Meta:

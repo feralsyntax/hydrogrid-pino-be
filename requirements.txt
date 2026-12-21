@@ -15,3 +15,4 @@ psycopg[binary]==3.3.10
 # Production server
 gunicorn==27.0.1
 
+PyYAML==6.0.3
