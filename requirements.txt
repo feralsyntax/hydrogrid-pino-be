@@ -22,3 +22,6 @@ netCDF4==1.7.6
 rasterio==1.5.2
 requests==2.34.2
 xarray==2026.12.0
+
+# Rainfall raster processing
+h5py==3.16.0
