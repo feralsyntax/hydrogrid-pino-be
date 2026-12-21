@@ -116,8 +116,8 @@ class Command(BaseCommand):
                 )
 
                 RiverReach.objects.update_or_create(
-                    upstream=upstream,
-                    downstream=downstream,
+                    upstream_station=upstream,
+                    downstream_station=downstream,
                     defaults=reach_defaults,
                 )
 
