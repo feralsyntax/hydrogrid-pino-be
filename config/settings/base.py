@@ -37,6 +37,7 @@ INSTALLED_APPS = [
     "apps.dispatch.apps.DispatchConfig",
     "apps.risk.apps.RiskConfig",
     "apps.scenarios.apps.ScenariosConfig",
+    "apps.observations.apps.ObservationsConfig",
 ]
 
 MIDDLEWARE = [
