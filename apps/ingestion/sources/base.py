@@ -19,14 +19,10 @@ class RainfallAuthenticationError(RainfallSourceError):
 
 
 class RainfallSource(ABC):
-    """
-    Common interface for rainfall data providers.
-
-    Bounding boxes use (west, south, east, north).
-    Date ranges are inclusive.
-    """
+    """Common interface for rainfall data providers."""
 
     source_name: str
+    request_timeout = 60
 
     def __init__(self, data_dir: Path):
         if not getattr(self, "source_name", None):
@@ -40,15 +36,8 @@ class RainfallSource(ABC):
         end: datetime,
         bbox: BoundingBox,
     ) -> list[Path]:
-        """
-        Download rainfall files for the requested period and region.
-
-        Returns paths to downloaded source files.
-        """
         self._validate_request(start, end, bbox)
-
         self.data_dir.mkdir(parents=True, exist_ok=True)
-
         return self._fetch(start, end, bbox)
 
     @abstractmethod
@@ -58,7 +47,7 @@ class RainfallSource(ABC):
         end: datetime,
         bbox: BoundingBox,
     ) -> list[Path]:
-        """Implement provider-specific data retrieval."""
+        """Implement provider-specific retrieval."""
 
     @staticmethod
     def _validate_request(
@@ -77,10 +66,7 @@ class RainfallSource(ABC):
         ):
             raise ValueError("start and end must be timezone-aware.")
 
-        start_utc = start.astimezone(UTC)
-        end_utc = end.astimezone(UTC)
-
-        if start_utc > end_utc:
+        if start.astimezone(UTC) > end.astimezone(UTC):
             raise ValueError("start must not be later than end.")
 
         if len(bbox) != 4:
@@ -93,3 +79,7 @@ class RainfallSource(ABC):
 
         if not (-180 <= west < east <= 180 and -90 <= south < north <= 90):
             raise ValueError("Invalid geographic bounding box.")
+
+    @staticmethod
+    def _to_utc(value: datetime) -> datetime:
+        return value.astimezone(UTC)
