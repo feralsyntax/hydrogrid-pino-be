@@ -3,6 +3,7 @@ import io
 from decimal import Decimal, InvalidOperation
 
 from django.core.exceptions import ObjectDoesNotExist
+from django.db import DataError, IntegrityError, transaction
 from django.utils import timezone
 from django.utils.dateparse import parse_datetime
 
@@ -53,7 +54,7 @@ def _parse_decimal(value, field, required=False):
     try:
         result = Decimal(value)
     except InvalidOperation:
-        raise ValueError(f"{field} must be a valid number.")  # noqa: B904
+        raise ValueError(f"{field} must be a valid number.") from None
 
     if not result.is_finite():
         raise ValueError(f"{field} must be a finite number.")
@@ -76,47 +77,54 @@ def _parse_timestamp(value):
     return timestamp
 
 
+def _result(created=0, updated=0, rejected=0, errors=None):
+    return {
+        "created": created,
+        "updated": updated,
+        "rejected": rejected,
+        "errors": errors or [],
+    }
+
+
 def import_observations(upload):
     """
     Import reservoir and generation observations from a CSV upload.
+
+    Each row is processed independently. A failed row is rolled back
+    without affecting successful rows or preventing later rows from
+    being processed.
 
     Returns created, updated, rejected counts and row-level errors.
     """
     try:
         content = upload.read().decode("utf-8-sig")
     except UnicodeDecodeError:
-        return {
-            "created": 0,
-            "updated": 0,
-            "rejected": 0,
-            "errors": [{"row": 0, "error": "CSV must use UTF-8 encoding."}],
-        }
+        return _result(
+            rejected=0,
+            errors=[{"row": 0, "error": "CSV must use UTF-8 encoding."}],
+        )
 
     reader = csv.DictReader(io.StringIO(content))
 
     if not reader.fieldnames:
-        return {
-            "created": 0,
-            "updated": 0,
-            "rejected": 0,
-            "errors": [{"row": 0, "error": "CSV is empty or has no header."}],
-        }
+        return _result(
+            errors=[{"row": 0, "error": "CSV is empty or has no header."}],
+        )
 
     headers = {header.strip() for header in reader.fieldnames if header}
 
     missing = REQUIRED_COLUMNS - headers
     if missing:
-        return {
-            "created": 0,
-            "updated": 0,
-            "rejected": 0,
-            "errors": [
+        return _result(
+            errors=[
                 {
                     "row": 1,
-                    "error": f"Missing required columns: {', '.join(sorted(missing))}.",
+                    "error": (
+                        f"Missing required columns: {', '.join(sorted(missing))}."
+                    ),
                 }
             ],
-        }
+        )
 
     created = 0
     updated = 0
@@ -125,6 +133,9 @@ def import_observations(upload):
 
     for row_number, raw_row in enumerate(reader, start=2):
         try:
+            if None in raw_row:
+                raise ValueError("Row contains more values than the CSV header.")
+
             row = {
                 (key.strip() if key else ""): (value or "").strip()
                 for key, value in raw_row.items()
@@ -132,6 +143,7 @@ def import_observations(upload):
             }
 
             observation_type = row["observation_type"].lower()
+
             if observation_type not in {"reservoir", "generation"}:
                 raise ValueError(
                     "observation_type must be 'reservoir' or 'generation'."
@@ -139,8 +151,10 @@ def import_observations(upload):
 
             try:
                 station_id = int(row["station_id"])
+                if station_id <= 0:
+                    raise ValueError
             except TypeError, ValueError:
-                raise ValueError("station_id must be a valid integer.")  # noqa: B904
+                raise ValueError("station_id must be a positive integer.") from None
 
             station = Station.objects.get(pk=station_id)
             timestamp = _parse_timestamp(row["timestamp"])
@@ -156,23 +170,22 @@ def import_observations(upload):
                 try:
                     reservoir = station.reservoir
                 except ObjectDoesNotExist:
-                    raise ValueError(  # noqa: B904
+                    raise ValueError(
                         f"Station {station_id} has no associated reservoir."
-                    )
+                    ) from None
 
                 defaults = {
                     field: _parse_decimal(row.get(field), field)
                     for field in RESERVOIR_FIELDS
                 }
 
-                observation, was_created = (
-                    ReservoirObservation.objects.update_or_create(
+                with transaction.atomic():
+                    _, was_created = ReservoirObservation.objects.update_or_create(
                         reservoir=reservoir,
                         timestamp=timestamp,
                         source=source,
                         defaults=defaults,
                     )
-                )
 
             else:
                 defaults = {
@@ -184,14 +197,13 @@ def import_observations(upload):
                     for field in GENERATION_FIELDS
                 }
 
-                observation, was_created = (
-                    GenerationObservation.objects.update_or_create(
+                with transaction.atomic():
+                    _, was_created = GenerationObservation.objects.update_or_create(
                         station=station,
                         timestamp=timestamp,
                         source=source,
                         defaults=defaults,
                     )
-                )
 
             if was_created:
                 created += 1
@@ -203,16 +215,33 @@ def import_observations(upload):
             errors.append(
                 {
                     "row": row_number,
-                    "error": f"Station {row.get('station_id', '')} does not exist.",
+                    "error": (f"Station {row.get('station_id', '')} does not exist."),
                 }
             )
+
         except (ValueError, KeyError) as exc:
             rejected += 1
-            errors.append({"row": row_number, "error": str(exc)})
+            errors.append(
+                {
+                    "row": row_number,
+                    "error": str(exc),
+                }
+            )
 
-    return {
-        "created": created,
-        "updated": updated,
-        "rejected": rejected,
-        "errors": errors,
-    }
+        except IntegrityError, DataError:
+            rejected += 1
+            errors.append(
+                {
+                    "row": row_number,
+                    "error": (
+                        "Database constraint or numeric precision validation failed."
+                    ),
+                }
+            )
+
+    return _result(
+        created=created,
+        updated=updated,
+        rejected=rejected,
+        errors=errors,
+    )
