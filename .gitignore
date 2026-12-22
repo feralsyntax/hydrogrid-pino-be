@@ -243,3 +243,6 @@ __marimo__/
 # OS-generated files
 .DS_Store
 Thumbs.db
+
+# Downloaded and processed rainfall datasets
+data/rainfall/

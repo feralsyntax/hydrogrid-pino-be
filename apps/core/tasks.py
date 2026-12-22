@@ -1,3 +1,4 @@
+from celery.exceptions import Retry
 from django.utils import timezone
 
 from celery import Task, shared_task
@@ -35,6 +36,8 @@ class TrackedTask(Task):
     def __call__(self, *args, **kwargs):
         try:
             return super().__call__(*args, **kwargs)
+        except Retry:
+            raise
         except Exception as exc:
             self._mark_failure(self.request.id, exc)
             raise
