@@ -1,3 +1,4 @@
+from datetime import datetime
 from pathlib import Path
 from urllib.parse import unquote, urlparse
 
@@ -132,6 +133,23 @@ class IMERGSource(RainfallSource):
         finally:
             temporary_path.unlink(missing_ok=True)
 
+    @staticmethod
+    def _granule_overlaps_interval(granule, start, end):
+        """Return whether a CMR granule overlaps [start, end)."""
+        try:
+            granule_start = datetime.fromisoformat(
+                granule["time_start"].replace("Z", "+00:00")
+            )
+            granule_end = datetime.fromisoformat(
+                granule["time_end"].replace("Z", "+00:00")
+            )
+        except (KeyError, TypeError, ValueError) as exc:
+            raise RainfallDownloadError(
+                "CMR returned a granule with invalid temporal metadata."
+            ) from exc
+
+        return granule_start < end and granule_end > start
+
     def _fetch(
         self,
         start,
@@ -152,10 +170,20 @@ class IMERGSource(RainfallSource):
             bbox,
         )
 
+        matching_granules = [
+            granule
+            for granule in granules
+            if self._granule_overlaps_interval(
+                granule,
+                start_utc,
+                end_utc,
+            )
+        ]
+
         urls = sorted(
             {
                 url
-                for granule in granules
+                for granule in matching_granules
                 if (url := self._extract_download_url(granule))
             }
         )
