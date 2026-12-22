@@ -1,5 +1,3 @@
-import gzip
-import shutil
 from datetime import timedelta
 from pathlib import Path
 
@@ -17,7 +15,10 @@ class CHIRPSSource(RainfallSource):
 
     source_name = "chirps"
 
-    BASE_URL = "https://data.chc.ucsb.edu/products/CHIRPS/v2.0/global_daily/tifs/p05/"
+    BASE_URL = (
+        "https://deafrica-input-datasets.s3."
+        "af-south-1.amazonaws.com/rainfall_chirps_daily"
+    )
 
     def __init__(
         self,
@@ -28,9 +29,9 @@ class CHIRPSSource(RainfallSource):
         self.session = session or requests.Session()
 
     def _build_url(self, date):
-        filename = f"chirps-v2.0.{date:%Y.%m.%d}.tif.gz"
+        filename = f"chirps-v2.0_{date:%Y.%m.%d}.tif"
 
-        return f"{self.BASE_URL}/{date:%Y}/{filename}"
+        return f"{self.BASE_URL}/{date:%Y}/{date:%m}/{filename}"
 
     def _fetch(
         self,
@@ -45,8 +46,7 @@ class CHIRPSSource(RainfallSource):
         current_date = start_date
 
         while current_date <= end_date:
-            filename = f"chirps-v2.0.{current_date:%Y.%m.%d}.tif"
-
+            filename = f"chirps-v2.0_{current_date:%Y.%m.%d}.tif"
             output_path = self.data_dir / filename
 
             if output_path.exists() and output_path.stat().st_size > 0:
@@ -55,10 +55,8 @@ class CHIRPSSource(RainfallSource):
                 continue
 
             url = self._build_url(current_date)
-
-            compressed_path = output_path.with_suffix(".tif.gz")
-            temporary_gz = Path(f"{compressed_path}.part")
-            temporary_tif = Path(f"{output_path}.part")
+            temporary_path = Path(f"{output_path}.part")
+            response = None
 
             try:
                 response = self.session.get(
@@ -68,16 +66,17 @@ class CHIRPSSource(RainfallSource):
                 )
                 response.raise_for_status()
 
-                with temporary_gz.open("wb") as file:
+                with temporary_path.open("wb") as file:
                     for chunk in response.iter_content(1024 * 1024):
                         if chunk:
                             file.write(chunk)
 
-                with gzip.open(temporary_gz, "rb") as source:
-                    with temporary_tif.open("wb") as destination:
-                        shutil.copyfileobj(source, destination)
+                if not temporary_path.exists() or temporary_path.stat().st_size == 0:
+                    raise RainfallDownloadError(
+                        f"Empty CHIRPS raster downloaded for {current_date}"
+                    )
 
-                temporary_tif.replace(output_path)
+                temporary_path.replace(output_path)
                 downloaded.append(output_path)
 
             except (requests.RequestException, OSError) as exc:
@@ -86,8 +85,10 @@ class CHIRPSSource(RainfallSource):
                 ) from exc
 
             finally:
-                temporary_gz.unlink(missing_ok=True)
-                temporary_tif.unlink(missing_ok=True)
+                if response is not None:
+                    response.close()
+
+                temporary_path.unlink(missing_ok=True)
 
             current_date += timedelta(days=1)
 
