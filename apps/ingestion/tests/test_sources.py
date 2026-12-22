@@ -1,14 +1,16 @@
-import gzip
 import tempfile
 from datetime import UTC
 from pathlib import Path
 from unittest import TestCase
 from unittest.mock import Mock
 
+import requests
+
 from apps.ingestion.sources import (
     CHIRPSSource,
     IMERGSource,
     RainfallAuthenticationError,
+    RainfallDownloadError,
 )
 
 
@@ -23,51 +25,98 @@ class CHIRPSSourceTests(TestCase):
             session=self.session,
         )
 
-    def test_downloads_and_decompresses_daily_raster(self):
-        response = Mock()
-        response.iter_content.return_value = [gzip.compress(b"sample raster data")]
+    def test_builds_digital_earth_africa_url(self):
+        from datetime import date
 
+        url = self.source._build_url(date(2025, 1, 1))
+
+        self.assertEqual(
+            url,
+            (
+                "https://deafrica-input-datasets.s3."
+                "af-south-1.amazonaws.com/rainfall_chirps_daily/"
+                "2025/01/chirps-v2.0_2025.01.01.tif"
+            ),
+        )
+
+    def test_downloads_daily_raster_without_decompression(self):
+        response = Mock()
+        response.iter_content.return_value = [
+            b"sample raster data",
+        ]
         self.session.get.return_value = response
 
+        from datetime import datetime
+
         paths = self.source.fetch(
-            start=__import__("datetime").datetime(
-                2024,
-                1,
-                1,
-                tzinfo=__import__("datetime").timezone.utc,
-            ),
-            end=__import__("datetime").datetime(
-                2024,
-                1,
-                1,
-                tzinfo=__import__("datetime").timezone.utc,
-            ),
-            bbox=(-40.0, -5.0, 40.0, 5.0),
+            datetime(2025, 1, 1, tzinfo=UTC),
+            datetime(2025, 1, 1, tzinfo=UTC),
+            (-40.0, -5.0, 40.0, 5.0),
         )
 
         self.assertEqual(len(paths), 1)
-        self.assertTrue(paths[0].exists())
+        self.assertEqual(
+            paths[0].name,
+            "chirps-v2.0_2025.01.01.tif",
+        )
         self.assertEqual(
             paths[0].read_bytes(),
             b"sample raster data",
         )
 
+        response.close.assert_called_once()
+
+    def test_downloads_multiple_daily_rasters(self):
+        response = Mock()
+        response.iter_content.return_value = [b"raster data"]
+        self.session.get.return_value = response
+
+        from datetime import datetime
+
+        paths = self.source.fetch(
+            datetime(2025, 1, 1, tzinfo=UTC),
+            datetime(2025, 1, 3, tzinfo=UTC),
+            (-40.0, -5.0, 40.0, 5.0),
+        )
+
+        self.assertEqual(len(paths), 3)
+        self.assertEqual(self.session.get.call_count, 3)
+
     def test_skips_existing_raster(self):
         self.source.data_dir.mkdir(parents=True)
 
-        existing = self.source.data_dir / "chirps-v2.0.2024.01.01.tif"
+        existing = self.source.data_dir / "chirps-v2.0_2025.01.01.tif"
         existing.write_bytes(b"existing raster")
 
         from datetime import datetime
 
         paths = self.source.fetch(
-            datetime(2024, 1, 1, tzinfo=UTC),
-            datetime(2024, 1, 1, tzinfo=UTC),
+            datetime(2025, 1, 1, tzinfo=UTC),
+            datetime(2025, 1, 1, tzinfo=UTC),
             (-40.0, -5.0, 40.0, 5.0),
         )
 
         self.assertEqual(paths, [existing])
         self.session.get.assert_not_called()
+
+    def test_cleans_partial_file_after_download_failure(self):
+        response = Mock()
+        response.raise_for_status.side_effect = requests.HTTPError("Download failed")
+        self.session.get.return_value = response
+
+        from datetime import datetime
+
+        with self.assertRaises(RainfallDownloadError):
+            self.source.fetch(
+                datetime(2025, 1, 1, tzinfo=UTC),
+                datetime(2025, 1, 1, tzinfo=UTC),
+                (-40.0, -5.0, 40.0, 5.0),
+            )
+
+        partial = self.source.data_dir / "chirps-v2.0_2025.01.01.tif.part"
+
+        self.assertFalse(partial.exists())
+        response.close.assert_called_once()
 
 
 class IMERGSourceTests(TestCase):
