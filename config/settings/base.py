@@ -38,6 +38,19 @@ FORECAST_RETENTION_DAYS = config(
     cast=int,
 )
 
+TANA_BASIN_SHP = Path(
+    config(
+        "TANA_BASIN_SHP",
+        default=str(
+            PROJECT_ROOT
+            / "data"
+            / "boundaries"
+            / "tana_river_basin"
+            / "Tana_River_Basin.shp"
+        ),
+    )
+)
+
 
 SECRET_KEY = config("SECRET_KEY")
 DEBUG = config("DEBUG", default=False, cast=bool)
