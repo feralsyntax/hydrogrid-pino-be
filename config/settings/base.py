@@ -25,6 +25,34 @@ NASA_EARTHDATA_TOKEN = config(
     default="",
 )
 
+FORECAST_DATA_DIR = Path(
+    config(
+        "FORECAST_DATA_DIR",
+        default=str(PROJECT_ROOT / "data" / "forecasts"),
+    )
+)
+
+FORECAST_RETENTION_DAYS = config(
+    "FORECAST_RETENTION_DAYS",
+    default=30,
+    cast=int,
+)
+
+FORECAST_STALE_TIMEOUT_MINUTES = 30
+
+TANA_BASIN_SHP = Path(
+    config(
+        "TANA_BASIN_SHP",
+        default=str(
+            PROJECT_ROOT
+            / "data"
+            / "boundaries"
+            / "tana_river_basin"
+            / "Tana_River_Basin.shp"
+        ),
+    )
+)
+
 
 SECRET_KEY = config("SECRET_KEY")
 DEBUG = config("DEBUG", default=False, cast=bool)

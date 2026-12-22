@@ -4,7 +4,7 @@ Backend API for **HydroGrid PINO**, a physics-informed neural operator (PINO) pl
 
 The project aims to combine physics-informed machine learning with hydrological data and operational modelling to support better water-resource and hydropower management decisions.
 
-> **Development status:** The backend is currently in its foundational setup phase. The Django project, application structure, environment configuration, API documentation, and health-check endpoint are established. Domain-specific forecasting, simulation, and optimisation capabilities are planned for subsequent development.
+> **Development status:** The backend foundation and Tana basin weather forecast ingestion pipeline are implemented. The project is being developed incrementally, with hydrological modelling, PINO forecasting, cascade simulation, and dispatch optimisation forming subsequent development areas.
 
 ## Technology Stack
 
@@ -194,11 +194,65 @@ sudo systemctl enable --now redis-server
 ```
 
 Verify Redis is running
+
 ```bash
 redis-cli ping
 ```
 
 The local Redis connection URL is configured through REDIS_URL. Application-level Redis integration is configured separately.
+
+## Background Task Processing
+
+Celery and Redis handle asynchronous and scheduled data ingestion.
+
+### Start the Celery worker
+
+In a terminal with the virtual environment activated:
+
+```bash
+celery -A config worker -l info
+```
+
+### Start Celery Beat
+
+In a separate terminal:
+
+```bash
+celery -A config beat -l info
+```
+
+Celery Beat must remain running for periodic tasks to execute.
+
+### Weather forecast schedule
+
+Weather forecast ingestion runs four times daily:
+
+| Task                                  | Schedule (Africa/Nairobi)  | Description                                                                           |
+| ------------------------------------- | -------------------------- | ------------------------------------------------------------------------------------- |
+| ingestion.ingest_weather_forecast     | 02:15, 08:15, 14:15, 20:15 | Downloads and processes the latest available Tana basin forecast.                     |
+| ingestion.cleanup_forecast_data       | 03:30 daily                | Removes expired forecast records and associated data files.                           |
+| ingestion.recover_stale_forecast_runs | Every 10 minutes           | Runs that have remained in PROCESSING beyond the configured timeout marked as failed. |
+
+Each run requests a 168-hour forecast. ECMWF IFS is attempted first, with NOAA GEFS as fallback.
+
+Expired forecast records and files are cleaned up daily at 03:30 Nairobi time.
+
+The retention period is configured through `FORECAST_RETENTION_DAYS` (default: 30 days).
+
+The worker and Beat scheduler should run as separate processes. Only one Beat scheduler should be active for this application to avoid duplicate periodic task dispatches.
+
+### Stale forecast recovery
+
+Forecast ingestion runs that remain in `PROCESSING` for longer than
+`FORECAST_STALE_TIMEOUT_MINUTES` are automatically marked as `FAILED`
+by the periodic recovery task.
+
+The default timeout is 30 minutes and is configurable in Django settings.
+This protects against abandoned processing records when a Celery worker
+is terminated unexpectedly or otherwise fails to complete a task.
+
+Recovery runs every 10 minutes through Celery Beat. Both the Celery worker
+and Beat must be running for scheduled recovery to execute.
 
 ## API Documentation
 
