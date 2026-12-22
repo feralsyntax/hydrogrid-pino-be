@@ -374,6 +374,50 @@ def ingest_weather_forecast(
 
 
 @shared_task(
+    name="ingestion.recover_stale_forecast_runs",
+)
+def recover_stale_forecast_runs():
+    """
+    Mark forecast runs that have remained in PROCESSING too long as failed.
+    """
+    timeout_minutes = settings.FORECAST_STALE_TIMEOUT_MINUTES
+
+    if not isinstance(timeout_minutes, int) or isinstance(timeout_minutes, bool):
+        raise ValueError("FORECAST_STALE_TIMEOUT_MINUTES must be an integer.")
+
+    if timeout_minutes <= 0:
+        raise ValueError("FORECAST_STALE_TIMEOUT_MINUTES must be positive.")
+
+    now = timezone.now()
+    cutoff = now - timedelta(minutes=timeout_minutes)
+
+    error_message = (
+        f"Forecast ingestion exceeded the {timeout_minutes}-minute "
+        "processing timeout. The run may have been interrupted by worker loss."
+    )
+
+    failed_count = ForecastRun.objects.filter(
+        status=ForecastRun.Status.PROCESSING,
+        created_at__lt=cutoff,
+    ).update(
+        status=ForecastRun.Status.FAILED,
+        error=error_message,
+        updated_at=now,
+    )
+
+    if failed_count:
+        logger.warning(
+            "Marked %s stale forecast run(s) as failed.",
+            failed_count,
+        )
+
+    return {
+        "marked_failed": failed_count,
+        "timeout_minutes": timeout_minutes,
+    }
+
+
+@shared_task(
     name="ingestion.cleanup_forecast_data",
 )
 def cleanup_forecast_data():
