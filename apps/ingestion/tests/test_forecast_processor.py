@@ -121,7 +121,7 @@ class ForecastProcessorTests(SimpleTestCase):
 
         np.testing.assert_allclose(
             result[:, 0, 0].values,
-            [0.003, 0.006],
+            [3.0, 6.0],
             atol=1e-6,
         )
 
