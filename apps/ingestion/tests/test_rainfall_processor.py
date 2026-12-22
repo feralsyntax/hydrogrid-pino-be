@@ -185,3 +185,15 @@ class RainfallProcessorTests(TestCase):
                 self.root / "missing.tif",
                 self.bbox,
             )
+
+    def test_extracts_chirps_date_from_digital_earth_africa_filename(self):
+
+        timestamp = RainfallProcessor._extract_timestamp(
+            "chirps",
+            Path("chirps-v2.0_2025.01.01.tif"),
+        )
+
+        self.assertEqual(
+            timestamp,
+            datetime(2025, 1, 1, tzinfo=UTC),
+        )
