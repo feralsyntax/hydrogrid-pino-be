@@ -1,4 +1,5 @@
 import tempfile
+import uuid
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from unittest.mock import patch
@@ -201,3 +202,58 @@ class ForecastTaskTests(TestCase):
         self.assertFalse(ForecastRun.objects.filter(pk=expired_run.pk).exists())
         self.assertEqual(result["deleted_runs"], 1)
         self.assertEqual(result["deleted_files"], 1)
+
+    def test_task_failure_marks_associated_forecast_run_failed(self):
+        task_id = uuid.uuid4()
+
+        run = ForecastRun.objects.create(
+            task_id=task_id,
+            source=ForecastRun.Source.ECMWF_IFS,
+            issue_time=self.issue_time,
+            horizon_hours=168,
+            spatial_resolution="pending",
+            status=ForecastRun.Status.PROCESSING,
+        )
+
+        error = RuntimeError("Worker lost during forecast ingestion")
+
+        ingest_weather_forecast.on_failure(
+            error,
+            str(task_id),
+            (),
+            {},
+            None,
+        )
+
+        run.refresh_from_db()
+
+        self.assertEqual(run.status, ForecastRun.Status.FAILED)
+        self.assertEqual(
+            run.error,
+            "Celery task failed: Worker lost during forecast ingestion",
+        )
+
+    def test_task_failure_does_not_overwrite_completed_forecast_run(self):
+        task_id = uuid.uuid4()
+
+        run = ForecastRun.objects.create(
+            task_id=task_id,
+            source=ForecastRun.Source.ECMWF_IFS,
+            issue_time=self.issue_time,
+            horizon_hours=168,
+            spatial_resolution="0.25°",
+            status=ForecastRun.Status.COMPLETED,
+        )
+
+        ingest_weather_forecast.on_failure(
+            RuntimeError("Late failure"),
+            str(task_id),
+            (),
+            {},
+            None,
+        )
+
+        run.refresh_from_db()
+
+        self.assertEqual(run.status, ForecastRun.Status.COMPLETED)
+        self.assertEqual(run.error, "")
