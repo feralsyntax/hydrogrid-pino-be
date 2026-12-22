@@ -1,4 +1,5 @@
 import logging
+import time
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
@@ -232,6 +233,29 @@ class ForecastTrackedTask(TrackedTask):
             error=f"Celery task failed: {exc}",
             updated_at=timezone.now(),
         )
+
+
+@shared_task(
+    bind=True,
+    base=ForecastTrackedTask,
+    name="ingestion.diagnostic_forecast_worker_loss",
+)
+def diagnostic_forecast_worker_loss(self):
+    """Temporary task for testing forecast worker-loss handling."""
+    run = ForecastRun.objects.create(
+        task_id=self.request.id,
+        source=ForecastRun.Source.ECMWF_IFS,
+        issue_time=timezone.now(),
+        horizon_hours=1,
+        spatial_resolution="diagnostic",
+        status=ForecastRun.Status.PROCESSING,
+    )
+
+    logger.info("Diagnostic forecast run %s created.", run.pk)
+
+    time.sleep(300)
+
+    return run.pk
 
 
 @shared_task(
