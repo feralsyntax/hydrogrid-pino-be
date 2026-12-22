@@ -25,6 +25,19 @@ NASA_EARTHDATA_TOKEN = config(
     default="",
 )
 
+FORECAST_DATA_DIR = Path(
+    config(
+        "FORECAST_DATA_DIR",
+        default=str(PROJECT_ROOT / "data" / "forecasts"),
+    )
+)
+
+FORECAST_RETENTION_DAYS = config(
+    "FORECAST_RETENTION_DAYS",
+    default=30,
+    cast=int,
+)
+
 
 SECRET_KEY = config("SECRET_KEY")
 DEBUG = config("DEBUG", default=False, cast=bool)
