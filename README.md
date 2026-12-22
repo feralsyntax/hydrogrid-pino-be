@@ -227,12 +227,11 @@ Celery Beat must remain running for periodic tasks to execute.
 
 Weather forecast ingestion runs four times daily:
 
-| Nairobi time | Forecast cycle (UTC) |
-| ------------ | -------------------- |
-| 02:15        | Previous day, 18Z    |
-| 08:15        | 00Z                  |
-| 14:15        | 06Z                  |
-| 20:15        | 12Z                  |
+| Task                                  | Schedule (Africa/Nairobi)  | Description                                                                           |
+| ------------------------------------- | -------------------------- | ------------------------------------------------------------------------------------- |
+| ingestion.ingest_weather_forecast     | 02:15, 08:15, 14:15, 20:15 | Downloads and processes the latest available Tana basin forecast.                     |
+| ingestion.cleanup_forecast_data       | 03:30 daily                | Removes expired forecast records and associated data files.                           |
+| ingestion.recover_stale_forecast_runs | Every 10 minutes           | Runs that have remained in PROCESSING beyond the configured timeout marked as failed. |
 
 Each run requests a 168-hour forecast. ECMWF IFS is attempted first, with NOAA GEFS as fallback.
 
@@ -241,6 +240,19 @@ Expired forecast records and files are cleaned up daily at 03:30 Nairobi time.
 The retention period is configured through `FORECAST_RETENTION_DAYS` (default: 30 days).
 
 The worker and Beat scheduler should run as separate processes. Only one Beat scheduler should be active for this application to avoid duplicate periodic task dispatches.
+
+### Stale forecast recovery
+
+Forecast ingestion runs that remain in `PROCESSING` for longer than
+`FORECAST_STALE_TIMEOUT_MINUTES` are automatically marked as `FAILED`
+by the periodic recovery task.
+
+The default timeout is 30 minutes and is configurable in Django settings.
+This protects against abandoned processing records when a Celery worker
+is terminated unexpectedly or otherwise fails to complete a task.
+
+Recovery runs every 10 minutes through Celery Beat. Both the Celery worker
+and Beat must be running for scheduled recovery to execute.
 
 ## API Documentation
 
