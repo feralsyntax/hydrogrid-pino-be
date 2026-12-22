@@ -65,13 +65,22 @@ class ForecastProcessorTests(SimpleTestCase):
             "longitude": [0.5, 1.5, 2.5, 3.5],
         }
 
-        # Cumulative precipitation: 3 mm at 3h, 9 mm at 6h.
-        precipitation_values = np.stack(
-            [
-                np.full((4, 4), 0.003),
-                np.full((4, 4), 0.009),
-            ]
-        ).astype("float32")
+        if precipitation_units == "m":
+            # ECMWF: cumulative metres of water.
+            precipitation_values = np.stack(
+                [
+                    np.full((4, 4), 0.003),
+                    np.full((4, 4), 0.009),
+                ]
+            ).astype("float32")
+        else:
+            # GEFS: cumulative kg/m², equivalent to mm.
+            precipitation_values = np.stack(
+                [
+                    np.full((4, 4), 3.0),
+                    np.full((4, 4), 9.0),
+                ]
+            ).astype("float32")
 
         temperature_values = np.stack(
             [
