@@ -218,9 +218,25 @@ def _forecast_spatial_resolution(file_path):
     return f"{lat_resolution:g}°"
 
 
+class ForecastTrackedTask(TrackedTask):
+    abstract = True
+
+    def on_failure(self, exc, task_id, args, kwargs, einfo):
+        super().on_failure(exc, task_id, args, kwargs, einfo)
+
+        ForecastRun.objects.filter(
+            task_id=task_id,
+            status=ForecastRun.Status.PROCESSING,
+        ).update(
+            status=ForecastRun.Status.FAILED,
+            error=f"Celery task failed: {exc}",
+            updated_at=timezone.now(),
+        )
+
+
 @shared_task(
     bind=True,
-    base=TrackedTask,
+    base=ForecastTrackedTask,
     name="ingestion.ingest_weather_forecast",
 )
 def ingest_weather_forecast(
@@ -247,6 +263,7 @@ def ingest_weather_forecast(
 
     # The initial source is a placeholder until a provider succeeds.
     run = ForecastRun.objects.create(
+        task_id=self.request.id,
         source=ForecastRun.Source.ECMWF_IFS,
         issue_time=issue_time,
         horizon_hours=horizon_hours,
