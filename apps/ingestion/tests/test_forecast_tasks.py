@@ -13,6 +13,7 @@ from apps.ingestion.tasks import (
     _forecast_issue_time,
     cleanup_forecast_data,
     ingest_weather_forecast,
+    recover_stale_forecast_runs,
 )
 
 
@@ -257,3 +258,63 @@ class ForecastTaskTests(TestCase):
 
         self.assertEqual(run.status, ForecastRun.Status.COMPLETED)
         self.assertEqual(run.error, "")
+
+    @override_settings(FORECAST_STALE_TIMEOUT_MINUTES=30)
+    def test_recovery_marks_stale_processing_runs_failed(self):
+        run = ForecastRun.objects.create(
+            source=ForecastRun.Source.ECMWF_IFS,
+            issue_time=self.issue_time,
+            horizon_hours=168,
+            spatial_resolution="pending",
+            status=ForecastRun.Status.PROCESSING,
+        )
+
+        ForecastRun.objects.filter(pk=run.pk).update(
+            created_at=timezone.now() - timedelta(minutes=31),
+        )
+
+        result = recover_stale_forecast_runs()
+
+        run.refresh_from_db()
+
+        self.assertEqual(result["marked_failed"], 1)
+        self.assertEqual(run.status, ForecastRun.Status.FAILED)
+        self.assertIn("30-minute", run.error)
+
+    @override_settings(FORECAST_STALE_TIMEOUT_MINUTES=30)
+    def test_recovery_does_not_fail_recent_processing_runs(self):
+        run = ForecastRun.objects.create(
+            source=ForecastRun.Source.ECMWF_IFS,
+            issue_time=self.issue_time,
+            horizon_hours=168,
+            spatial_resolution="pending",
+            status=ForecastRun.Status.PROCESSING,
+        )
+
+        result = recover_stale_forecast_runs()
+
+        run.refresh_from_db()
+
+        self.assertEqual(result["marked_failed"], 0)
+        self.assertEqual(run.status, ForecastRun.Status.PROCESSING)
+
+    @override_settings(FORECAST_STALE_TIMEOUT_MINUTES=30)
+    def test_recovery_does_not_modify_completed_runs(self):
+        run = ForecastRun.objects.create(
+            source=ForecastRun.Source.ECMWF_IFS,
+            issue_time=self.issue_time,
+            horizon_hours=168,
+            spatial_resolution="0.25 degrees",
+            status=ForecastRun.Status.COMPLETED,
+        )
+
+        ForecastRun.objects.filter(pk=run.pk).update(
+            created_at=timezone.now() - timedelta(minutes=31),
+        )
+
+        result = recover_stale_forecast_runs()
+
+        run.refresh_from_db()
+
+        self.assertEqual(result["marked_failed"], 0)
+        self.assertEqual(run.status, ForecastRun.Status.COMPLETED)
