@@ -128,7 +128,7 @@ class RainfallProcessor:
     def _extract_timestamp(source, file_path):
         if source == "chirps":
             match = re.search(
-                r"chirps-v2\.0\.(\d{4})\.(\d{2})\.(\d{2})",
+                r"chirps-v2\.0[._](\d{4})[._](\d{2})[._](\d{2})",
                 file_path.name,
             )
 
@@ -152,8 +152,10 @@ class RainfallProcessor:
                 f"Cannot extract IMERG timestamp from {file_path.name}"
             )
 
+        date_part, time_part = match.groups()
+
         return datetime.strptime(
-            "".join(match.groups()),
+            f"{date_part}{time_part}",
             "%Y%m%d%H%M%S",
         ).replace(tzinfo=UTC)
 
