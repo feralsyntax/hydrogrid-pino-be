@@ -246,3 +246,6 @@ Thumbs.db
 
 # Downloaded and processed rainfall datasets
 data/rainfall/
+
+# Downloaded and processed weather forecasts
+data/forecasts
