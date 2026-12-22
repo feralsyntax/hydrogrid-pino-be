@@ -27,3 +27,15 @@ class ForecastBeatScheduleTests(SimpleTestCase):
     def test_celery_uses_nairobi_timezone(self):
         self.assertEqual(app.conf.timezone, "Africa/Nairobi")
         self.assertTrue(app.conf.enable_utc)
+
+    def test_stale_forecast_recovery_schedule(self):
+        schedule = app.conf.beat_schedule
+
+        entry = schedule["recover-stale-forecast-runs"]
+
+        self.assertEqual(
+            entry["task"],
+            "ingestion.recover_stale_forecast_runs",
+        )
+        self.assertEqual(entry["schedule"].minute, "*/10")
+        self.assertEqual(entry["schedule"].hour, "*")
