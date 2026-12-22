@@ -38,6 +38,8 @@ FORECAST_RETENTION_DAYS = config(
     cast=int,
 )
 
+FORECAST_STALE_TIMEOUT_MINUTES = 30
+
 TANA_BASIN_SHP = Path(
     config(
         "TANA_BASIN_SHP",
