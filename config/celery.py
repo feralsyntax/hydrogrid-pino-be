@@ -29,4 +29,8 @@ app.conf.beat_schedule = {
             hour=3,
         ),
     },
+    "recover-stale-forecast-runs": {
+        "task": "ingestion.recover_stale_forecast_runs",
+        "schedule": crontab(minute="*/10"),
+    },
 }
