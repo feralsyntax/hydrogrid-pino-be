@@ -37,5 +37,8 @@ class ForecastBeatScheduleTests(SimpleTestCase):
             entry["task"],
             "ingestion.recover_stale_forecast_runs",
         )
-        self.assertEqual(entry["schedule"].minute, "*/10")
-        self.assertEqual(entry["schedule"].hour, "*")
+        self.assertEqual(
+            entry["schedule"].minute,
+            {0, 10, 20, 30, 40, 50},
+        )
+        self.assertEqual(entry["schedule"].hour, set(range(24)))
