@@ -4,7 +4,7 @@ Backend API for **HydroGrid PINO**, a physics-informed neural operator (PINO) pl
 
 The project aims to combine physics-informed machine learning with hydrological data and operational modelling to support better water-resource and hydropower management decisions.
 
-> **Development status:** The backend is currently in its foundational setup phase. The Django project, application structure, environment configuration, API documentation, and health-check endpoint are established. Domain-specific forecasting, simulation, and optimisation capabilities are planned for subsequent development.
+> **Development status:** The backend foundation and Tana basin weather forecast ingestion pipeline are implemented. The project is being developed incrementally, with hydrological modelling, PINO forecasting, cascade simulation, and dispatch optimisation forming subsequent development areas.
 
 ## Technology Stack
 
@@ -194,11 +194,53 @@ sudo systemctl enable --now redis-server
 ```
 
 Verify Redis is running
+
 ```bash
 redis-cli ping
 ```
 
 The local Redis connection URL is configured through REDIS_URL. Application-level Redis integration is configured separately.
+
+## Background Task Processing
+
+Celery and Redis handle asynchronous and scheduled data ingestion.
+
+### Start the Celery worker
+
+In a terminal with the virtual environment activated:
+
+```bash
+celery -A config worker -l info
+```
+
+### Start Celery Beat
+
+In a separate terminal:
+
+```bash
+celery -A config beat -l info
+```
+
+Celery Beat must remain running for periodic tasks to execute.
+
+### Weather forecast schedule
+
+Weather forecast ingestion runs four times daily:
+
+| Nairobi time | Forecast cycle (UTC) |
+| ------------ | -------------------- |
+| 02:15        | Previous day, 18Z    |
+| 08:15        | 00Z                  |
+| 14:15        | 06Z                  |
+| 20:15        | 12Z                  |
+
+Each run requests a 168-hour forecast. ECMWF IFS is attempted first, with NOAA GEFS as fallback.
+
+Expired forecast records and files are cleaned up daily at 03:30 Nairobi time.
+
+The retention period is configured through `FORECAST_RETENTION_DAYS` (default: 30 days).
+
+The worker and Beat scheduler should run as separate processes. Only one Beat scheduler should be active for this application to avoid duplicate periodic task dispatches.
 
 ## API Documentation
 
