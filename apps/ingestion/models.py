@@ -58,6 +58,14 @@ class ForecastRun(models.Model):
         COMPLETED = "completed", "Completed"
         FAILED = "failed", "Failed"
 
+    task_id = models.UUIDField(
+        null=True,
+        blank=True,
+        unique=True,
+        editable=False,
+        help_text="Celery task ID responsible for this forecast run.",
+    )
+
     source = models.CharField(
         max_length=20,
         choices=Source.choices,
