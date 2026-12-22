@@ -324,7 +324,12 @@ class ForecastProcessor:
         lat_resolution = float(np.median(np.abs(np.diff(lat_values))))
         lon_resolution = float(np.median(np.abs(np.diff(lon_values))))
 
-        min_lon, min_lat, max_lon, max_lat = layer[0].geom.envelope
+        envelope = layer[0].geom.envelope
+
+        min_lon = envelope.min_x
+        min_lat = envelope.min_y
+        max_lon = envelope.max_x
+        max_lat = envelope.max_y
 
         # Include a full grid cell around the polygon envelope so
         # boundary cells are available to the polygon mask.
