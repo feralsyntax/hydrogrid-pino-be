@@ -165,7 +165,7 @@ class IMERGSourceTests(TestCase):
 
         paths = self.source.fetch(
             datetime(2024, 1, 1, tzinfo=UTC),
-            datetime(2024, 1, 1, tzinfo=UTC),
+            datetime(2024, 1, 30, tzinfo=UTC),
             (-40.0, -5.0, 40.0, 5.0),
         )
 
