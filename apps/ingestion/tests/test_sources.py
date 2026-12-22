@@ -140,12 +140,14 @@ class IMERGSourceTests(TestCase):
             "feed": {
                 "entry": [
                     {
+                        "time_start": "2024-01-01T00:00:00.000Z",
+                        "time_end": "2024-01-01T00:29:59.999Z",
                         "links": [
                             {
                                 "rel": ("http://esipfed.org/ns/fedsearch/1.1/data#"),
                                 "href": (f"https://example.com/{filename}"),
                             }
-                        ]
+                        ],
                     }
                 ]
             }
@@ -198,3 +200,29 @@ class IMERGSourceTests(TestCase):
             )
 
         self.session.get.assert_not_called()
+
+    def test_excludes_granule_starting_at_requested_end(self):
+        from datetime import datetime
+
+        granule = {
+            "time_start": "2025-01-15T02:00:00.000Z",
+            "time_end": "2025-01-15T02:29:59.999Z",
+        }
+
+        start = datetime(2025, 1, 15, 0, 0, tzinfo=UTC)
+        end = datetime(2025, 1, 15, 2, 0, tzinfo=UTC)
+
+        self.assertFalse(self.source._granule_overlaps_interval(granule, start, end))
+
+    def test_includes_granule_ending_at_requested_end(self):
+        from datetime import datetime
+
+        granule = {
+            "time_start": "2025-01-15T01:30:00.000Z",
+            "time_end": "2025-01-15T01:59:59.999Z",
+        }
+
+        start = datetime(2025, 1, 15, 0, 0, tzinfo=UTC)
+        end = datetime(2025, 1, 15, 2, 0, tzinfo=UTC)
+
+        self.assertTrue(self.source._granule_overlaps_interval(granule, start, end))
