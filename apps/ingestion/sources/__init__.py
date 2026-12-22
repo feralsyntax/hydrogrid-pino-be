@@ -6,6 +6,12 @@ from .base import (
     RainfallSourceError,
 )
 from .chirps import CHIRPSSource
+from .forecast_base import (
+    ForecastBoundingBox,
+    ForecastDownloadError,
+    ForecastSource,
+    ForecastSourceError,
+)
 from .imerg import IMERGSource
 
 __all__ = [
@@ -16,4 +22,8 @@ __all__ = [
     "RainfallSourceError",
     "CHIRPSSource",
     "IMERGSource",
+    "ForecastBoundingBox",
+    "ForecastDownloadError",
+    "ForecastSource",
+    "ForecastSourceError",
 ]
