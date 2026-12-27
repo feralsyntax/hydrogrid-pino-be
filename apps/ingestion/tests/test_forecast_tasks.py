@@ -318,3 +318,90 @@ class ForecastTaskTests(TestCase):
 
         self.assertEqual(result["marked_failed"], 0)
         self.assertEqual(run.status, ForecastRun.Status.COMPLETED)
+
+    @patch("apps.ingestion.tasks._tana_basin_bbox")
+    def test_skips_already_completed_forecast_cycle(self, bbox):
+        run = ForecastRun.objects.create(
+            source=ForecastRun.Source.ECMWF_IFS,
+            issue_time=self.issue_time,
+            horizon_hours=168,
+            spatial_resolution="0.25°",
+            status=ForecastRun.Status.COMPLETED,
+        )
+
+        result = ingest_weather_forecast.run(
+            issue_time=self.issue_time.isoformat(),
+            horizon_hours=168,
+        )
+
+        self.assertEqual(result["status"], "skipped")
+        self.assertEqual(result["run_id"], run.pk)
+        self.assertEqual(
+            result["reason"],
+            "Forecast cycle already completed.",
+        )
+        bbox.assert_not_called()
+
+    @patch("apps.ingestion.tasks._tana_basin_bbox")
+    def test_skips_forecast_cycle_already_processing(self, bbox):
+        run = ForecastRun.objects.create(
+            source=ForecastRun.Source.ECMWF_IFS,
+            issue_time=self.issue_time,
+            horizon_hours=168,
+            spatial_resolution="pending",
+            status=ForecastRun.Status.PROCESSING,
+        )
+
+        result = ingest_weather_forecast.run(
+            issue_time=self.issue_time.isoformat(),
+            horizon_hours=168,
+        )
+
+        self.assertEqual(result["status"], "skipped")
+        self.assertEqual(result["run_id"], run.pk)
+        self.assertEqual(
+            result["reason"],
+            "Forecast cycle is already being processed.",
+        )
+        bbox.assert_not_called()
+
+    @patch("apps.ingestion.tasks._tana_basin_bbox")
+    @patch("apps.ingestion.tasks._forecast_spatial_resolution")
+    @patch("apps.ingestion.tasks.ForecastProcessor")
+    @patch("apps.ingestion.tasks.NOAAGEFSForecastSource")
+    @patch("apps.ingestion.tasks.ECMWFForecastSource")
+    def test_retries_failed_forecast_cycle(
+        self,
+        ecmwf_class,
+        noaa_class,
+        processor_class,
+        resolution,
+        bbox,
+    ):
+        failed_run = ForecastRun.objects.create(
+            source=ForecastRun.Source.ECMWF_IFS,
+            issue_time=self.issue_time,
+            horizon_hours=168,
+            spatial_resolution="pending",
+            status=ForecastRun.Status.FAILED,
+            error="Previous download failed.",
+        )
+
+        self._mock_successful_provider(ecmwf_class)
+        processor_class.return_value.process.return_value = self.output_file
+        resolution.return_value = "0.25°"
+        bbox.return_value = (36.5, -3.2, 40.6, 0.5)
+
+        result = ingest_weather_forecast.run(
+            issue_time=self.issue_time.isoformat(),
+            horizon_hours=168,
+        )
+
+        self.assertEqual(result["status"], ForecastRun.Status.COMPLETED)
+        self.assertEqual(ForecastRun.objects.count(), 2)
+        self.assertEqual(
+            ForecastRun.objects.get(pk=failed_run.pk).status,
+            ForecastRun.Status.FAILED,
+        )
+        ecmwf_class.return_value.fetch.assert_called_once()
+        noaa_class.assert_not_called()

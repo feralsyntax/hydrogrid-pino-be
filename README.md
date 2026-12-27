@@ -227,15 +227,17 @@ Celery Beat must remain running for periodic tasks to execute.
 
 Weather forecast ingestion runs four times daily:
 
-| Task                                  | Schedule (Africa/Nairobi)  | Description                                                                           |
-| ------------------------------------- | -------------------------- | ------------------------------------------------------------------------------------- |
-| ingestion.ingest_weather_forecast     | 02:15, 08:15, 14:15, 20:15 | Downloads and processes the latest available Tana basin forecast.                     |
-| ingestion.cleanup_forecast_data       | 03:30 daily                | Removes expired forecast records and associated data files.                           |
-| ingestion.recover_stale_forecast_runs | Every 10 minutes           | Runs that have remained in PROCESSING beyond the configured timeout marked as failed. |
+| Task                                  | Schedule (Africa/Nairobi)                               | Description                                                                           |
+| ------------------------------------- | ------------------------------------------------------- | ------------------------------------------------------------------------------------- |
+| ingestion.ingest_weather_forecast     | Hourly execution at minute 15 e.g. 00:15, 1:15, 2:15... | Downloads and processes the latest available Tana basin forecast.                     |
+| ingestion.cleanup_forecast_data       | 03:30 daily                                             | Removes expired forecast records and associated data files.                           |
+| ingestion.recover_stale_forecast_runs | Every 10 minutes                                        | Runs that have remained in PROCESSING beyond the configured timeout marked as failed. |
 
-Each run requests a 168-hour forecast. ECMWF IFS is attempted first, with NOAA GEFS as fallback.
+Each forecast ingestion run requests a 168-hour forecast and checks the latest available Tana basin forecast cycle. ECMWF IFS is attempted first, with NOAA GEFS as fallback.
 
-Expired forecast records and files are cleaned up daily at 03:30 Nairobi time.
+To avoid redundant downloads and processing, the task skips forecast cycles that already have a completed or currently processing run for the same issue time and forecast horizon. Failed cycles remain eligible for retry during subsequent hourly checks.
+
+Expired forecast records and associated data files are cleaned up daily at 03:30 Nairobi time.
 
 The retention period is configured through `FORECAST_RETENTION_DAYS` (default: 30 days).
 

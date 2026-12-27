@@ -14,10 +14,7 @@ app.autodiscover_tasks()
 app.conf.beat_schedule = {
     "ingest-weather-forecast": {
         "task": "ingestion.ingest_weather_forecast",
-        "schedule": crontab(
-            minute=15,
-            hour="2,8,14,20",
-        ),
+        "schedule": crontab(minute=15),
         "kwargs": {
             "horizon_hours": 168,
         },
