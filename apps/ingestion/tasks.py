@@ -258,6 +258,59 @@ def ingest_weather_forecast(
     if not 0 < horizon_hours <= 32767:
         raise ValueError("horizon_hours must be between 1 and 32767.")
 
+    existing_completed_run = (
+        ForecastRun.objects.filter(
+            issue_time=issue_time,
+            horizon_hours=horizon_hours,
+            status=ForecastRun.Status.COMPLETED,
+        )
+        .order_by("-created_at")
+        .first()
+    )
+
+    if existing_completed_run:
+        logger.info(
+            "Skipping forecast ingestion: issue time %s "
+            "with horizon %s hours is already completed (run %s).",
+            issue_time.isoformat(),
+            horizon_hours,
+            existing_completed_run.pk,
+        )
+
+        return {
+            "run_id": existing_completed_run.pk,
+            "issue_time": issue_time.isoformat(),
+            "horizon_hours": horizon_hours,
+            "status": "skipped",
+            "reason": "Forecast cycle already completed.",
+        }
+
+    existing_processing_run = (
+        ForecastRun.objects.filter(
+            issue_time=issue_time,
+            horizon_hours=horizon_hours,
+            status=ForecastRun.Status.PROCESSING,
+        )
+        .order_by("-created_at")
+        .first()
+    )
+
+    if existing_processing_run:
+        logger.info(
+            "Skipping forecast ingestion: issue time %s "
+            "is already being processed (run %s).",
+            issue_time.isoformat(),
+            existing_processing_run.pk,
+        )
+
+        return {
+            "run_id": existing_processing_run.pk,
+            "issue_time": issue_time.isoformat(),
+            "horizon_hours": horizon_hours,
+            "status": "skipped",
+            "reason": "Forecast cycle is already being processed.",
+        }
+
     bbox = _tana_basin_bbox()
     data_dir = Path(settings.FORECAST_DATA_DIR)
 
