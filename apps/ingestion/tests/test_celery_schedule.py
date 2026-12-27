@@ -11,7 +11,7 @@ class ForecastBeatScheduleTests(SimpleTestCase):
             "ingestion.ingest_weather_forecast",
         )
         self.assertEqual(entry["schedule"].minute, {15})
-        self.assertEqual(entry["schedule"].hour, {2, 8, 14, 20})
+        self.assertEqual(entry["schedule"].hour, set(range(24)))
         self.assertEqual(entry["kwargs"], {"horizon_hours": 168})
 
     def test_forecast_cleanup_schedule(self):
